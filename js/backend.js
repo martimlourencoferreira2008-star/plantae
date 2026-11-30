@@ -6,7 +6,10 @@ import { mapAuthError, mapAiError, parseJsonLoose } from './lib.js';
 const cfg = window.PLANTAE_CONFIG || {};
 const SDK = cfg.sdkVersion || '13.4.0';
 const CDN = `https://www.gstatic.com/firebasejs/${SDK}/`;
-export const MODEL = cfg.geminiModel || 'gemini-3.8-flash';
+export const MODEL = cfg.geminiModel || 'gemini-3.5-flash-lite';
+const MODELS = [MODEL, ...(Array.isArray(cfg.geminiFallbacks) ? cfg.geminiFallbacks : []).filter((m) => m !== MODEL)];
+// Erros temporários (sobrecarga, quota, modelo indisponível): tenta o modelo seguinte.
+const retriable = (e) => /\b(500|503|429|404)\b|demand|overload|quota|unavailable|not found|rate/i.test(String((e && e.message) || e));
 
 export const isConfigured = () =>
   !!(cfg.firebase && cfg.firebase.apiKey && cfg.firebase.projectId && cfg.firebase.appId);
@@ -101,13 +104,18 @@ async function firebaseBackend() {
   const diaryCol = (uid, pid) => fsM.collection(db, 'users', uid, 'plants', pid, 'diary');
 
   async function generateJson(prompt, b64, mime) {
-    const model = aiM.getGenerativeModel(ai, { model: MODEL, generationConfig: { responseMimeType: 'application/json' } });
-    try {
-      const res = await model.generateContent([prompt, { inlineData: { mimeType: mime || 'image/jpeg', data: b64 } }]);
-      return parseJsonLoose(res.response.text());
-    } catch (e) {
-      throw new Error(mapAiError(e));
+    let last;
+    for (const name of MODELS) {
+      try {
+        const model = aiM.getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: 'application/json' } });
+        const res = await model.generateContent([prompt, { inlineData: { mimeType: mime || 'image/jpeg', data: b64 } }]);
+        return parseJsonLoose(res.response.text());
+      } catch (e) {
+        last = e;
+        if (!retriable(e)) break;
+      }
     }
+    throw new Error(mapAiError(last));
   }
 
   return {
@@ -179,14 +187,21 @@ async function firebaseBackend() {
       available: true,
       async chat(turns, gardenContext, onText) {
         const system = CHAT_SYSTEM + (gardenContext ? `\n\nJardim do utilizador:\n${gardenContext}` : '');
-        const model = aiM.getGenerativeModel(ai, { model: MODEL, systemInstruction: system });
         const contents = turns.map((t) => ({ role: t.role === 'user' ? 'user' : 'model', parts: [{ text: t.text }] }));
-        try {
-          const res = await model.generateContentStream({ contents });
+        let last;
+        for (const name of MODELS) {
           let acc = '';
-          for await (const chunk of res.stream) { acc += chunk.text(); onText(acc); }
-          return acc;
-        } catch (e) { throw new Error(mapAiError(e)); }
+          try {
+            const model = aiM.getGenerativeModel(ai, { model: name, systemInstruction: system });
+            const res = await model.generateContentStream({ contents });
+            for await (const chunk of res.stream) { acc += chunk.text(); onText(acc); }
+            return acc;
+          } catch (e) {
+            last = e;
+            if (acc || !retriable(e)) break;
+          }
+        }
+        throw new Error(mapAiError(last));
       },
       identify: (b64, mime) => generateJson(IDENTIFY_PROMPT, b64, mime),
       diagnose: (b64, mime, name) => generateJson(diagnosePrompt(name), b64, mime),
