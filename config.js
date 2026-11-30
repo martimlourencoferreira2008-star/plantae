@@ -13,7 +13,9 @@ window.PLANTAE_CONFIG = {
   // Opcional mas recomendado em produção: chave reCAPTCHA v3 para o App Check.
   appCheckSiteKey: '6Lf3ZTMuAAAAAEIHIO7aVRl-RMN-UZBjwAkyad9U',
   // Modelo Gemini via Firebase AI Logic (Gemini Developer API). Verifica a lista atual na documentação.
-  geminiModel: 'gemini-3.8-flash',
+  geminiModel: 'gemini-3.5-flash-lite',
+  // Se o principal estiver sobrecarregado, a app tenta estes (todos sem faturação, segundo a documentação do Firebase).
+  geminiFallbacks: ['gemini-3.8-flash', 'gemini-4-hydrogen'],
   // Versão do SDK Firebase carregada pelo CDN do Google.
   sdkVersion: '13.4.0',
 };
