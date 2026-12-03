@@ -88,12 +88,6 @@ function bootAuthUI() {
   const be = state.be;
   $('#demoBanner').hidden = be.mode !== 'demo';
   $('#btnGuest').hidden = be.mode !== 'demo';
-  wikiInfo('Monstera deliciosa').then((w) => {
-    if (!w) return;
-    $('#authHero').style.backgroundImage = `url("${w.thumb}")`;
-    const c = $('#heroCredit'); c.textContent = 'Foto: Wikipédia'; c.href = w.page; c.hidden = false;
-  });
-
   const showForm = (which) => {
     ['Login', 'Signup', 'Reset'].forEach((n) => ($('#form' + n).hidden = n !== which));
     $('#tabLogin').classList.toggle('on', which !== 'Signup'); $('#tabLogin').setAttribute('aria-selected', String(which !== 'Signup'));
