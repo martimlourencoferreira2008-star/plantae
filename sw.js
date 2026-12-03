@@ -1,5 +1,5 @@
 // Service worker mínimo: guarda o "casco" da app para abrir offline. Não intercepta Firebase nem APIs externas.
-const CACHE = 'plantae-v5';
+const CACHE = 'plantae-v6';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'icon.svg', 'manifest.webmanifest',
   'js/app.js', 'js/backend.js', 'js/lib.js', 'js/catalog.js', 'js/wiki.js'];
 
