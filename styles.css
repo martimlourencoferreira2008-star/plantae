@@ -284,3 +284,22 @@ body:has(#auth:not([hidden])){max-width:none}
   .auth-brand h1{font-size:3rem}
   .auth-card{padding:30px 48px 40px}
 }
+
+/* ---- Auth v3: fotografia de alta resolução + breakpoint de PC a 820px ---- */
+.auth-hero{background:linear-gradient(180deg,rgba(12,28,18,.25) 0%,rgba(12,28,18,.88) 100%),url("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg/1280px-Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg") center/cover no-repeat;background-color:#1f3d2b}
+.botanic{display:none}
+.hero-credit{top:auto;bottom:10px;right:14px;z-index:2;font-size:.68rem;color:#fff;opacity:.8}
+@media (min-width:820px){
+  .auth{flex-direction:row;min-height:100vh}
+  .auth-hero{flex:1 1 55%;align-items:center;padding:64px 72px;min-height:100vh;background:linear-gradient(100deg,rgba(12,28,18,.88) 0%,rgba(12,28,18,.55) 55%,rgba(12,28,18,.25) 100%),url("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg/1920px-Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg") center/cover no-repeat;background-color:#1f3d2b}
+  .auth-brand h1{font-size:4rem}
+  .auth-brand p{font-size:1.3rem;max-width:26ch}
+  .auth-mark{width:64px;height:64px;border-radius:20px}.auth-mark svg{width:38px;height:38px}
+  .auth-points{display:grid}
+  .auth-brand{max-width:400px}
+  .auth-card{flex:0 0 min(540px,46%);margin:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:48px 56px}
+  .auth-welcome{display:block;max-width:440px;margin:0 auto 22px;width:100%}
+  .auth-welcome h2{font-size:1.9rem}
+  .auth-welcome p{color:var(--muted);margin-top:2px}
+}
+@media (min-width:2200px){.auth-hero{background-image:linear-gradient(100deg,rgba(12,28,18,.88) 0%,rgba(12,28,18,.55) 55%,rgba(12,28,18,.25) 100%),url("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg/1920px-Costela-de-ad%C3%A3o%2C_Monstera_deliciosa%2C_em_Bag%C3%A9-RS%2C_Brasil_-_55401301647.jpg")}}
