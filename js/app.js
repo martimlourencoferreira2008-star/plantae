@@ -225,9 +225,18 @@ function renderGarden() {
   const list = plants.filter((p) => !q || `${p.name} ${p.species || ''} ${p.location || ''}`.toLowerCase().includes(q))
     .sort((a, b) => daysUntil(a) - daysUntil(b));
   const box = $('#plantList'); box.replaceChildren();
-  if (!plants.length) {
-    box.append(h('div', { class: 'empty' }, h('p', { text: 'Ainda não tens plantas.' }),
-      h('p', { class: 'small', text: 'Toca em + para adicionar a primeira, ou usa a câmara para a identificar.' })));
+  const none = !plants.length;
+  document.querySelector('.stats').hidden = none; document.querySelector('label.search').hidden = none;
+  if (none) {
+    const act = (ic, t, sub, fn, primary) => h('button', { class: 'start' + (primary ? ' primary' : ''), type: 'button', onclick: fn },
+      h('span', { class: 'ico', text: ic }), h('span', { class: 'tx' }, h('b', { text: t }), h('small', { text: sub })));
+    box.append(h('div', { class: 'onboard' },
+      h('h3', { text: 'Começa o teu herbário' }),
+      h('p', { class: 'small', text: 'Três formas de adicionar a primeira planta:' }),
+      act('📷', 'Identificar com a câmara', 'Tira uma foto e a IA diz qual é', () => switchTab('identify'), true),
+      act('🌿', 'Explorar espécies', 'Escolhe uma do catálogo e adiciona', () => switchTab('explore')),
+      act('＋', 'Adicionar à mão', 'Nome, rega e luz por tua conta', () => $('#fabAdd').click()),
+      act('💬', 'Perguntar ao assistente', 'Dúvidas sobre rega, luz ou pragas', () => switchTab('chat'))));
     return;
   }
   if (!list.length) { box.append(h('div', { class: 'empty', text: 'Nenhuma planta encontrada.' })); return; }
