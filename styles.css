@@ -239,3 +239,48 @@ textarea{width:100%;min-height:72px;border-radius:14px;border:1.5px solid var(--
 .start.primary{background:var(--green);border-color:var(--green)}
 .start.primary b{color:#fff}.start.primary small{color:#cfe0d2}
 .start.primary .ico{background:rgba(255,255,255,.16)}
+
+/* ---- Auth v2: sem fotografia, ilustração botânica, responsivo ---- */
+body:has(#auth:not([hidden])){max-width:none}
+.auth-hero{background:radial-gradient(120% 90% at 85% 100%,#4f9a66 0%,rgba(79,154,102,0) 55%),linear-gradient(160deg,#16301f,#1f3d2b 55%,#2d5c3c);color:#eaf4e6;min-height:230px;padding:34px 26px 60px;overflow:hidden;align-items:flex-end}
+.auth-hero-shade,.hero-credit{display:none}
+.botanic{position:absolute;right:0;bottom:0;width:64%;height:100%;color:#b9e0b4;pointer-events:none}
+.auth-brand{position:relative;z-index:1}
+.auth-mark{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);margin-bottom:12px;backdrop-filter:blur(4px)}
+.auth-mark svg{width:30px;height:30px;margin:0;color:#e9f6e4}
+.auth-brand h1{font-size:2.4rem}
+.auth-brand p{font-size:1.02rem;opacity:.9;max-width:22ch}
+.auth-points{display:none;list-style:none;margin:30px 0 0;padding:0;gap:14px}
+.auth-points li{display:flex;align-items:center;gap:12px;font-size:1.02rem;color:#d4e8cf}
+.auth-points i{flex:none;width:10px;height:10px;border-radius:50%;background:#e59a7c;box-shadow:0 0 0 5px rgba(229,154,124,.18)}
+.auth-welcome{display:none}
+.auth-card{box-shadow:0 -10px 30px rgba(10,25,15,.12)}
+.form,.seg,#socials,.fine,.btn.ghost,.banner{width:100%;max-width:440px;margin-inline:auto}
+.seg{margin-bottom:18px}
+.banner{margin-bottom:14px}
+.field input,.pw input{background:var(--card);transition:border-color .15s,box-shadow .15s}
+.field input:focus,.pw input:focus{border-color:var(--leaf);box-shadow:0 0 0 4px rgba(63,125,78,.16)}
+.btn.primary{background:linear-gradient(180deg,#2b5a3c,#1f3d2b);box-shadow:0 6px 16px rgba(31,61,43,.28);min-height:50px;font-size:1rem}
+.btn.primary:hover{filter:brightness(1.08)}
+:root[data-theme="dark"] .btn.primary{background:var(--leaf);box-shadow:none}
+.btn.social{transition:background .15s,border-color .15s}
+.btn.social:hover{border-color:var(--leaf)}
+@media (min-width:900px){
+  .auth{flex-direction:row;min-height:100vh}
+  .auth-hero{flex:1 1 55%;align-items:center;padding:64px 72px;min-height:100vh}
+  .botanic{width:60%;opacity:1}
+  .auth-brand h1{font-size:4rem}
+  .auth-brand p{font-size:1.3rem;max-width:26ch}
+  .auth-mark{width:64px;height:64px;border-radius:20px}.auth-mark svg{width:38px;height:38px}
+  .auth-points{display:grid}
+  .auth-brand{max-width:400px}
+  .auth-card{flex:0 0 min(560px,45%);margin:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:48px 64px}
+  .auth-welcome{display:block;max-width:440px;margin:0 auto 22px;width:100%}
+  .auth-welcome h2{font-size:1.9rem}
+  .auth-welcome p{color:var(--muted);margin-top:2px}
+}
+@media (min-width:600px) and (max-width:899px){
+  .auth-hero{min-height:280px;padding:44px 48px 76px}
+  .auth-brand h1{font-size:3rem}
+  .auth-card{padding:30px 48px 40px}
+}
