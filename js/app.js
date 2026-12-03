@@ -4,7 +4,7 @@ import {
 } from './lib.js';
 import { CATALOG, CATEGORIES } from './catalog.js';
 import { createBackend } from './backend.js';
-import { wikiInfo } from './wiki.js';
+import { wikiInfo, imgUrl } from './wiki.js';
 
 /* ------------------------------ utilitários ------------------------------ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -71,7 +71,7 @@ function plantImg(box, title) {
   if (!title) return;
   wikiInfo(title).then((w) => {
     if (w && w.thumb && box.isConnected) {
-      const img = h('img', { src: w.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+      const img = h('img', { src: imgUrl(w, 640), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
       box.replaceChildren(img);
     }
   });
@@ -422,7 +422,7 @@ function speciesSheet(s) {
   const extract = h('p', { class: 'muted' });
   wikiInfo(s.sci).then((w) => {
     if (!w) return;
-    hero.replaceChildren(h('img', { src: w.thumb, alt: s.pt, style: 'width:100%;height:100%;object-fit:cover;border-radius:18px', referrerpolicy: 'no-referrer' }));
+    hero.replaceChildren(h('img', { src: imgUrl(w, 1024), alt: s.pt, style: 'width:100%;height:100%;object-fit:cover;border-radius:18px', referrerpolicy: 'no-referrer' }));
     extract.textContent = w.extract.length > 320 ? w.extract.slice(0, 320).replace(/\s+\S*$/, '') + '…' : w.extract;
     credit.replaceChildren('Fotografia e texto: ', h('a', { href: w.page, target: '_blank', rel: 'noopener', text: 'Wikipédia' }), ' (licenças livres, ver página da imagem).');
   });
