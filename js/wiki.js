@@ -1,6 +1,6 @@
 // Fotografias reais de plantas obtidas em tempo real da Wikipédia (Wikimedia Commons).
 // Sem chave de API. Devolve null se não houver imagem (a UI mostra um ícone).
-const LS = 'plantae_wiki_v1';
+const LS = 'plantae_wiki_v2';
 let cache = {};
 try { cache = JSON.parse(localStorage.getItem(LS) || '{}'); } catch { cache = {}; }
 const inflight = new Map();
@@ -21,6 +21,8 @@ async function fetchOne(title) {
       if (!thumb) continue;
       return {
         thumb,
+        ow: (j.originalimage && j.originalimage.width) || 0,
+        orig: (j.originalimage && j.originalimage.source) || '',
         extract: j.extract || '',
         page: (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || '',
         title: j.title || title,
@@ -43,4 +45,13 @@ export function wikiInfo(title) {
   });
   inflight.set(key, p);
   return p;
+}
+
+// Pede à Wikimedia uma miniatura maior (só tamanhos padrão) sem ultrapassar a largura do original.
+export function imgUrl(w, size = 640) {
+  if (!w || !w.thumb) return '';
+  const std = [320, 640, 800, 1024, 1280].filter((s) => s <= size);
+  const want = std.length ? std[std.length - 1] : 640;
+  if (w.ow && w.ow < want) return w.orig || w.thumb;
+  return w.thumb.replace(/\/\d+px-/, '/' + want + 'px-');
 }
