@@ -499,3 +499,15 @@ body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;max-h
 :root[data-theme="dark"] .bub.ai strong,:root[data-theme="dark"] .bub.ai h4{color:var(--leaf-soft)}
 .chat-form{background:transparent;padding:6px 0}
 .chat-form input{box-shadow:0 4px 16px rgba(31,61,43,.12)}
+
+/* ===== Clima: escolher cidade ===== */
+.weather{align-items:flex-start}
+.weather .wacts{display:grid;gap:6px;justify-items:stretch;flex:none}
+.weather .wlink{background:transparent;border:1px solid rgba(255,255,255,.35);font-weight:500}
+.weather .wcity{display:grid;gap:8px;width:100%}
+.weather .wcity b{font-size:1.15rem}
+.weather .werr{color:#ffd9c9;line-height:1.4}
+.weather .wcity form{display:flex;gap:8px}
+.weather .wcity input{flex:1;min-width:0;min-height:44px;border-radius:12px;border:0;padding:0 14px;background:#fff;color:var(--ink);font-size:1rem}
+.weather .wcity form button{background:var(--leaf);min-height:44px;padding:0 18px}
+.weather .wcity .wlink{justify-self:start;padding:6px 12px}
