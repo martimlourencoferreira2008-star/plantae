@@ -6,6 +6,8 @@ import { CATALOG, CATEGORIES } from './catalog.js';
 import { createBackend } from './backend.js';
 import { wikiInfo, imgUrl } from './wiki.js';
 import { initCommunity } from './community.js';
+import { initSocial } from './social.js';
+import { initCalendar } from './calendar.js';
 
 /* ------------------------------ utilitários ------------------------------ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -166,7 +168,7 @@ function onUser(user) {
   state.user = user;
   $('#boot').hidden = true;
   if (!user) {
-    state.unsub && state.unsub(); state.unsub = null; state.plants = null; state.chat = []; state.community && state.community.reset();
+    state.unsub && state.unsub(); state.unsub = null; state.plants = null; state.chat = []; state.social && state.social.stop(); state.community && state.community.reset();
     $('#app').hidden = true; $('#auth').hidden = false; $('#sheet').open && $('#sheet').close();
     return;
   }
@@ -175,7 +177,7 @@ function onUser(user) {
   state.be.users.touch(user);
   const topAv = $('#topAvatar'); topAv.onclick = () => switchTab('me');
   topAv.replaceChildren(user.photo ? h('img', { src: user.photo, alt: '', referrerpolicy: 'no-referrer' }) : (user.name[0] || '?').toUpperCase());
-  renderMe(); renderChatChips(); switchTab('garden');
+  renderMe(); renderChatChips(); switchTab('garden'); state.social && state.social.start();
   state.unsub && state.unsub();
   state.unsub = state.be.plants.subscribe(user.uid, (list, err) => {
     if (err) { toast('Não foi possível carregar o jardim. Verifica as regras do Firestore.', true); list = []; }
@@ -225,7 +227,10 @@ function renderGarden() {
     .sort((a, b) => daysUntil(a) - daysUntil(b));
   const box = $('#plantList'); box.replaceChildren();
   const none = !plants.length;
-  document.querySelector('.stats').hidden = none; document.querySelector('label.search').hidden = none;
+  document.querySelector('.stats').hidden = none; document.querySelector('#gardenSeg').hidden = none;
+  const calView = !none && state.gview === 'cal';
+  document.querySelector('label.search').hidden = none || calView; box.hidden = calView; $('#calPanel').hidden = !calView;
+  if (calView) { state.calendar.render(); return; }
   if (none) {
     const act = (ic, t, sub, fn, primary) => h('button', { class: 'start' + (primary ? ' primary' : ''), type: 'button', onclick: fn },
       h('span', { class: 'ico', text: ic }), h('span', { class: 'tx' }, h('b', { text: t }), h('small', { text: sub })));
@@ -253,11 +258,16 @@ function renderGarden() {
   });
 }
 $('#plantSearch').addEventListener('input', renderGarden);
+$$('#gardenSeg button').forEach((b) => (b.onclick = () => {
+  state.gview = b.dataset.g;
+  $$('#gardenSeg button').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+  renderGarden();
+}));
 
 async function waterPlant(p) {
   const now = Date.now();
   try {
-    await state.be.plants.save(state.user.uid, { id: p.id, lastWatered: now, history: [...(p.history || []), now].slice(-30) });
+    await state.be.plants.save(state.user.uid, { id: p.id, lastWatered: now, history: [...(p.history || []), now].slice(-200) });
     toast(`${p.name} foi regada 💧`);
   } catch { toast('Não foi possível guardar a rega.', true); }
 }
@@ -694,7 +704,9 @@ $('#btnLogout').onclick = () => state.be.auth.signOut();
     return;
   }
   bootAuthUI();
-  state.community = initCommunity({ be: state.be, h, icon, toast, shrink, getUser: () => state.user });
+  state.social = initSocial({ be: state.be, h, icon, toast, getUser: () => state.user, openSheet, onChange: (c) => state.community && state.community.update(c) });
+  state.community = initCommunity({ be: state.be, h, icon, toast, shrink, getUser: () => state.user, social: state.social, openSheet });
+  state.calendar = initCalendar({ h, icon, getPlants: () => state.plants, water: waterPlant });
   state.be.auth.onChange(onUser);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   void DAY;
