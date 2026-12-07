@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function smallString(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function validPlant(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.freq is number && d.freq >= 1 && d.freq <= 90
+        && (!('photo' in d) || d.photo == null || smallString(d.photo, 400000))
+        && (!('notes' in d) || d.notes == null || smallString(d.notes, 1000));
+    }
+    function validEntry(d) {
+      return (!('text' in d) || smallString(d.text, 1000))
+        && (!('photo' in d) || d.photo == null || smallString(d.photo, 400000));
+    }
+
+    // Publicações da comunidade.
+    function validPost(d) {
+      return d.keys().hasOnly(['uid', 'author', 'text', 'photo', 'createdAt', 'editedAt', 'likes', 'commentCount'])
+        && d.uid is string
+        && smallString(d.author, 60)
+        && smallString(d.text, 1000)
+        && (d.text.size() > 0 || (d.photo is string && d.photo.size() > 0))
+        && (!('photo' in d) || d.photo == null || smallString(d.photo, 400000))
+        && d.createdAt is number
+        && (!('editedAt' in d) || d.editedAt is number)
+        && d.likes is list
+        && d.commentCount is number;
+    }
+    // Qualquer pessoa autenticada pode pôr ou tirar o SEU gosto, e mais nada.
+    function onlyMyLike() {
+      let nova = request.resource.data.likes.toSet();
+      let antiga = resource.data.likes.toSet();
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+        && ((nova.difference(antiga) == [request.auth.uid].toSet() && antiga.difference(nova).size() == 0)
+         || (antiga.difference(nova) == [request.auth.uid].toSet() && nova.difference(antiga).size() == 0));
+    }
+    // O contador de comentários só pode mexer uma unidade de cada vez.
+    function onlyCommentCount() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['commentCount'])
+        && (request.resource.data.commentCount - resource.data.commentCount == 1
+         || resource.data.commentCount - request.resource.data.commentCount == 1);
+    }
+    function validComment(d) {
+      return d.keys().hasOnly(['uid', 'author', 'text', 'createdAt', 'editedAt'])
+        && smallString(d.author, 60)
+        && smallString(d.text, 500) && d.text.size() > 0
+        && d.createdAt is number
+        && (!('editedAt' in d) || d.editedAt is number);
+    }
+
+    // Cada utilizador só acede aos seus próprios dados.
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /plants/{plantId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validPlant(request.resource.data);
+
+        match /diary/{entryId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid) && validEntry(request.resource.data);
+        }
+      }
+    }
+
+    // Comunidade: todos os utilizadores autenticados leem; só o autor edita e apaga.
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && validPost(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.likes.size() == 0
+        && request.resource.data.commentCount == 0;
+      allow update: if signedIn() && (
+        (resource.data.uid == request.auth.uid
+          && validPost(request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.likes == resource.data.likes
+          && request.resource.data.commentCount == resource.data.commentCount)
+        || onlyMyLike()
+        || onlyCommentCount());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && validComment(request.resource.data)
+          && request.resource.data.uid == request.auth.uid;
+        allow update: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && validComment(request.resource.data)
+          && request.resource.data.uid == resource.data.uid;
+        allow delete: if signedIn()
+          && (resource.data.uid == request.auth.uid
+            || get(/databases/$(database)/documents/posts/$(postId)).data.uid == request.auth.uid);
+      }
+    }
+  }
+}
