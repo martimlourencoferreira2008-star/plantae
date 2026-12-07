@@ -267,28 +267,78 @@ function renderWeather() {
   const box = $('#weatherCard'); box.replaceChildren();
   const w = state.weather;
   if (w) {
-    box.append(h('div', {}, h('b', { text: `${Math.round(w.temp)}°C` }), h('div', { class: 'small', text: weatherAdvice(w) })));
+    box.append(h('div', {}, h('b', { text: Math.round(w.temp) + '°C' }), h('div', { class: 'small', text: weatherAdvice(w) })));
     return;
   }
-  box.append(h('div', {}, h('b', { text: 'Rega com o clima' }), h('div', { class: 'small', text: 'Ativa a localização para conselhos de rega baseados na meteorologia.' })),
-    h('button', { onclick: () => loadWeather(true) }, 'Ativar'));
+  if (state.cityForm) {
+    const wrap = h('div', { class: 'wcity' });
+    wrap.append(h('b', { text: 'Escreve a tua cidade' }));
+    if (state.weatherErr) wrap.append(h('div', { class: 'small werr', text: state.weatherErr }));
+    const form = document.createElement('form');
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.placeholder = 'Ex.: Lisboa'; inp.autocomplete = 'address-level2'; inp.setAttribute('aria-label', 'Cidade'); inp.maxLength = 60;
+    const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Usar';
+    form.append(inp, go);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = inp.value.trim(); if (!name) return;
+      go.disabled = true; go.textContent = '…';
+      await setCity(name);
+      go.disabled = false; go.textContent = 'Usar';
+    });
+    wrap.append(form);
+    const back = h('button', { class: 'wlink', onclick: () => { state.cityForm = false; state.weatherErr = ''; renderWeather(); } }, 'Voltar');
+    wrap.append(back);
+    box.append(wrap);
+    setTimeout(() => inp.focus(), 50);
+    return;
+  }
+  const acts = h('div', { class: 'wacts' },
+    h('button', { onclick: () => loadWeather(true) }, 'Ativar'),
+    h('button', { class: 'wlink', onclick: () => { state.cityForm = true; state.weatherErr = ''; renderWeather(); } }, 'Escrever cidade'));
+  box.append(h('div', {}, h('b', { text: 'Rega com o clima' }), h('div', { class: 'small', text: 'Ativa a localização, ou escreve a tua cidade, para conselhos de rega baseados na meteorologia.' })), acts);
+}
+function geoMessage(e) {
+  const c = e && e.code;
+  if (c === 1) return 'A localização está bloqueada para este site. No Android: toca no cadeado junto ao endereço, Permissões, Localização, Permitir. Ou escreve a cidade.';
+  if (c === 2) return 'O telemóvel não conseguiu a localização. Liga a Localização nas definições rápidas, ou escreve a cidade.';
+  if (c === 3) return 'A localização demorou demasiado. Tenta outra vez ou escreve a cidade.';
+  return 'Não foi possível obter a localização. Escreve a tua cidade.';
+}
+async function setCity(name) {
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(name) + '&count=1&language=pt&format=json');
+    const j = await r.json();
+    const g = j.results && j.results[0];
+    if (!g) { state.weatherErr = 'Não encontrei essa cidade. Confirma o nome.'; renderWeather(); return; }
+    store.set('loc', { lat: +g.latitude.toFixed(2), lon: +g.longitude.toFixed(2), name: g.name });
+    state.cityForm = false; state.weatherErr = '';
+    await loadWeather(false);
+    if (!state.weather) { state.cityForm = true; state.weatherErr = 'Sem ligação ao serviço de meteorologia. Tenta outra vez.'; renderWeather(); }
+  } catch { state.weatherErr = 'Sem ligação. Tenta outra vez.'; renderWeather(); }
 }
 async function loadWeather(ask) {
   let loc = store.get('loc', null);
   if (!loc) {
-    if (!ask || !navigator.geolocation) return;
+    if (!ask) return;
+    if (!navigator.geolocation) { state.cityForm = true; state.weatherErr = 'Este navegador não dá a localização. Escreve a tua cidade.'; renderWeather(); return; }
     try {
-      loc = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
-        (p) => res({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) }), rej, { timeout: 10000 }));
+      const p = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }));
+      loc = { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2) };
       store.set('loc', loc);
-    } catch { toast('Não foi possível obter a localização.', true); return; }
+    } catch (e) {
+      state.cityForm = true; state.weatherErr = geoMessage(e); renderWeather();
+      toast('Não foi possível obter a localização.', true); return;
+    }
   }
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m&daily=temperature_2m_max,precipitation_sum&forecast_days=1&timezone=auto`;
-    const j = await (await fetch(url)).json();
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon + '&current=temperature_2m&daily=temperature_2m_max,precipitation_sum&forecast_days=1&timezone=auto';
+    const r = await fetch(url); if (!r.ok) throw new Error('http');
+    const j = await r.json();
     state.weather = { temp: j.current.temperature_2m, tmax: j.daily.temperature_2m_max[0], rainMm: j.daily.precipitation_sum[0] };
+    state.cityForm = false; state.weatherErr = '';
     renderWeather(); renderMe();
-  } catch { /* sem rede: ignora */ }
+  } catch { if (ask) toast('Sem ligação ao serviço de meteorologia.', true); }
 }
 
 /* ---- Lembretes ---- */
