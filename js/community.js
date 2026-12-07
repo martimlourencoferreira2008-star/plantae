@@ -1,4 +1,4 @@
-// Comunidade: publicações com foto, gostos, comentários e edição.
+// Comunidade: feed (publicações, gostos, comentários), amigos por nickname e mensagens privadas.
 // Fala só com be.posts (ver backend.js), por isso funciona igual em Firebase e em modo demonstração.
 
 const ago = (t) => {
@@ -12,13 +12,17 @@ const ago = (t) => {
 const initial = (n) => ((n || '?').trim()[0] || '?').toUpperCase();
 const hue = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 
-export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
+export function initCommunity({ be, h, icon, toast, shrink, getUser, social, openSheet }) {
   const root = document.querySelector('#tab-community');
+  const meU = () => { const u = getUser(); const p = social.profile(); return u && { ...u, nick: p && p.nick, name: (p && p.name) || u.name }; };
+  const who = (uid, nick, name) => (uid && uid !== (getUser() || {}).uid ? () => social.openProfile(uid, nick, name) : null);
   const feed = root.querySelector('#postFeed');
   const composerBox = root.querySelector('#postComposer');
   const cards = new Map(); // id -> { el, refs, post, unsubC }
   let unsub = null;
   let loaded = false;
+  let lastList = [];
+  let filter = 'all';
 
   const permMsg = (e) => (/permission|insufficient/i.test(String((e && (e.code || e.message)) || ''))
     ? 'Sem permissão: faltam as regras de "posts" no Firestore.' : 'Não foi possível concluir. Tenta outra vez.');
@@ -60,7 +64,7 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
     pub.onclick = async () => {
       const u = getUser(); if (!u) return;
       pub.disabled = true;
-      const ok = await guard(() => be.posts.create(u, { text: ta.value.trim(), photo }));
+      const ok = await guard(() => be.posts.create(meU(), { text: ta.value.trim(), photo }));
       if (ok === null) { refresh(); return; }
       ta.value = ''; setPhoto(null); toast('Publicação criada.');
     };
@@ -77,7 +81,7 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
   /* ---------------------------------- cartão ---------------------------------- */
   function buildCard(p) {
     const refs = {};
-    refs.name = h('b'); refs.time = h('small');
+    refs.name = h('b'); refs.nick = h('button', { class: 'nicklink', type: 'button' }); refs.time = h('small');
     refs.tools = h('div', { class: 'ptools' });
     refs.body = h('div', { class: 'pbody' });
     refs.like = h('button', { class: 'pbtn like', type: 'button', 'aria-label': 'Gostar' }, icon('heart'), refs.likeN = h('span'));
@@ -85,7 +89,7 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
     refs.confirm = h('div', { class: 'pconfirm' }); refs.confirm.hidden = true;
     refs.cbox = h('div', { class: 'pcomments' }); refs.cbox.hidden = true;
     const el = h('article', { class: 'post' },
-      h('header', { class: 'phead' }, refs.av = h('span'), h('div', { class: 'pmeta' }, refs.name, refs.time), refs.tools),
+      h('header', { class: 'phead' }, refs.av = h('span'), h('div', { class: 'pmeta' }, h('div', { class: 'pname' }, refs.name, refs.nick), refs.time), refs.tools),
       refs.body, refs.confirm,
       h('div', { class: 'pact' }, refs.like, refs.cbtn),
       refs.cbox);
@@ -98,8 +102,11 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
   function paint(c, p) {
     const u = getUser(); const r = c.refs; c.post = p;
     const mine = u && p.uid === u.uid;
-    r.av.replaceWith(r.av = avatar(p.author)); // avatar com a cor do autor
+    r.av.replaceWith(r.av = avatar(p.authorNick || p.author)); // avatar com a cor do autor
+    const open = who(p.uid, p.authorNick, p.author);
+    r.av.onclick = open; r.av.classList.toggle('tap', !!open);
     r.name.textContent = p.author || 'Utilizador';
+    r.nick.textContent = p.authorNick ? '@' + p.authorNick : ''; r.nick.onclick = open; r.nick.disabled = !open;
     r.time.textContent = ago(p.createdAt) + (p.editedAt ? ' · editado' : '');
     const liked = !!(u && (p.likes || []).includes(u.uid));
     r.like.classList.toggle('liked', liked); r.like.setAttribute('aria-pressed', String(liked));
@@ -172,7 +179,7 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
       e.preventDefault();
       const t = input.value.trim(); const u = getUser(); if (!t || !u) return;
       send.disabled = true;
-      const ok = await guard(() => be.posts.comments.add(u, c.post.id, t));
+      const ok = await guard(() => be.posts.comments.add(meU(), c.post.id, t));
       send.disabled = false;
       if (ok !== null) input.value = '';
     };
@@ -191,9 +198,10 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
     const canDel = mine || (u && c.post.uid === u.uid);
     const text = h('p', { class: 'ctxt', text: it.text });
     const tools = h('span', { class: 'ctools' });
-    const row = h('div', { class: 'crow' }, avatar(it.author, 'sm'),
+    const av = avatar(it.authorNick || it.author, 'sm'); const openC = who(it.uid, it.authorNick, it.author); if (openC) { av.onclick = openC; av.classList.add('tap'); }
+    const row = h('div', { class: 'crow' }, av,
       h('div', { class: 'cbub' },
-        h('div', { class: 'chead' }, h('b', { text: it.author || 'Utilizador' }), h('small', { text: ago(it.createdAt) + (it.editedAt ? ' · editado' : '') })),
+        h('div', { class: 'chead' }, h('b', { text: it.author || 'Utilizador' }), it.authorNick ? h('small', { class: 'cnick', text: '@' + it.authorNick }) : null, h('small', { text: ago(it.createdAt) + (it.editedAt ? ' · editado' : '') })),
         text, tools));
     if (mine) {
       tools.append(h('button', { class: 'link', type: 'button', text: 'Editar', onclick: () => {
@@ -212,7 +220,10 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
   }
 
   /* ------------------------------------ feed ----------------------------------- */
-  function render(list, err) {
+  function render(all, err) {
+    const fr = social.friendUids(); const me = (getUser() || {}).uid;
+    if (!err) lastList = all;
+    const list = !err && filter === 'friends' ? all.filter((p) => p.uid === me || fr.has(p.uid)) : all;
     if (err) {
       feed.replaceChildren(h('div', { class: 'card pempty' }, h('b', { text: 'Não foi possível carregar a comunidade.' }),
         h('p', { class: 'small muted', text: permMsg(err) + ' Publica as regras do ficheiro firestore.rules na consola do Firebase.' })));
@@ -223,7 +234,8 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
     list.forEach((p) => { let c = cards.get(p.id); if (!c) { c = buildCard(p); cards.set(p.id, c); } paint(c, p); });
     const empty = feed.querySelector('.pempty');
     if (!list.length) {
-      if (!empty) feed.replaceChildren(h('div', { class: 'card pempty' }, h('b', { text: 'Ainda não há publicações.' }), h('p', { class: 'small muted', text: 'Sê o primeiro a partilhar uma planta.' })));
+      if (!empty) feed.replaceChildren(h('div', { class: 'card pempty' }, h('b', { text: filter === 'friends' ? 'Os teus amigos ainda não publicaram.' : 'Ainda não há publicações.' }), h('p', { class: 'small muted', text: filter === 'friends' ? 'Adiciona amigos no separador Amigos.' : 'Sê o primeiro a partilhar uma planta.' })));
+      cards.forEach((c) => { c.unsubC && c.unsubC(); c.unsubC = null; c.el.remove(); }); cards.clear();
       return;
     }
     if (empty) empty.remove();
@@ -232,15 +244,50 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
     if (want.length !== have.length || want.some((el, i) => el !== have[i])) feed.replaceChildren(...want);
   }
 
+  /* ------------------------ separadores: Feed | Amigos | Mensagens ------------------------ */
+  const seg = root.querySelector('#comSeg');
+  const views = { feed: root.querySelector('#comFeed'), friends: root.querySelector('#comFriends'), chats: root.querySelector('#comChats') };
+  const wrap = root.querySelector('#comWrap');
+  let view = 'feed';
+  function setView(v) {
+    view = v;
+    Object.entries(views).forEach(([k, el]) => (el.hidden = k !== v));
+    seg.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    if (v === 'chats' && !social.isChatOpen()) social.refresh();
+    if (v !== 'chats' && social.isChatOpen()) social.closeConversation();
+  }
+  seg.querySelectorAll('button').forEach((b) => (b.onclick = () => setView(b.dataset.v)));
+  window.addEventListener('plantai:view', (e) => setView(e.detail));
+  root.querySelectorAll('#feedFilter .chip').forEach((b) => (b.onclick = () => {
+    filter = b.dataset.f;
+    root.querySelectorAll('#feedFilter .chip').forEach((x) => x.classList.toggle('on', x === b));
+    render(lastList);
+  }));
+  social.mount({ gate: root.querySelector('#nickGate'), friends: views.friends, chats: views.chats });
+
+  const setDots = ({ requests, unread }) => {
+    const set = (id, n) => { const d = root.querySelector(id); if (d) { d.hidden = !n; d.textContent = n > 9 ? '9+' : String(n || ''); } };
+    set('#reqDot', requests); set('#msgDot', unread);
+    const nav = document.querySelector('#navDot'); if (nav) nav.hidden = !(requests + unread);
+  };
+
+  function gateState() {
+    const p = social.profile();
+    const need = p === null; // sem nickname
+    wrap.hidden = need;
+    if (!need && p && !loaded) { buildComposer(); loaded = true; }
+    if (!need && p && !unsub) unsub = be.posts.subscribe((list, err) => render(list || [], err));
+  }
+
   return {
-    open() {
-      if (!loaded) { buildComposer(); loaded = true; }
-      if (!unsub) unsub = be.posts.subscribe((list, err) => render(list || [], err));
-    },
+    open() { setView(view); gateState(); },
+    // chamado quando o perfil/amizades mudam
+    update(counts) { setDots(counts); gateState(); if (unsub && lastList.length) render(lastList); },
     reset() {
-      unsub && unsub(); unsub = null; loaded = false;
+      unsub && unsub(); unsub = null; loaded = false; lastList = []; filter = 'all';
       cards.forEach((c) => c.unsubC && c.unsubC()); cards.clear();
       feed.replaceChildren(); composerBox.replaceChildren();
+      setDots({ requests: 0, unread: 0 }); setView('feed');
     },
   };
 }
