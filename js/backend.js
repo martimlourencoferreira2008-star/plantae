@@ -2,6 +2,7 @@
 //  - Firebase (Auth + Firestore + Firebase AI Logic/Gemini) quando config.js tem as chaves;
 //  - Demonstração (localStorage) quando não tem, para a app abrir e ser experimentada.
 import { mapAuthError, mapAiError, parseJsonLoose } from './lib.js';
+import { firebaseSocial, demoSocial } from './social-data.js';
 
 const cfg = window.PLANTAE_CONFIG || {};
 const SDK = cfg.sdkVersion || '13.4.0';
@@ -189,7 +190,7 @@ async function firebaseBackend() {
         return fsM.onSnapshot(q, (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => cb(null, e));
       },
       async create(u, { text, photo }) {
-        const data = clean({ uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
+        const data = clean({ uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), ...(u.nick ? { authorNick: u.nick } : {}), text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
         return (await fsM.addDoc(fsM.collection(db, 'posts'), data)).id;
       },
       update: (id, { text, photo }) => fsM.updateDoc(fsM.doc(db, 'posts', id), clean({ text, photo: photo || null, editedAt: Date.now() })),
@@ -211,7 +212,7 @@ async function firebaseBackend() {
         async add(u, pid, text) {
           const batch = fsM.writeBatch(db);
           const ref = fsM.doc(fsM.collection(db, 'posts', pid, 'comments'));
-          batch.set(ref, { uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), text, createdAt: Date.now() });
+          batch.set(ref, { uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), ...(u.nick ? { authorNick: u.nick } : {}), text, createdAt: Date.now() });
           batch.update(fsM.doc(db, 'posts', pid), { commentCount: fsM.increment(1) });
           await batch.commit();
         },
@@ -224,6 +225,7 @@ async function firebaseBackend() {
         },
       },
     },
+    social: firebaseSocial({ fsM, db }),
     ai: {
       available: true,
       async chat(turns, gardenContext, onText) {
@@ -302,7 +304,7 @@ function demoBackend() {
       },
       async create(u, { text, photo }) {
         const l = load('posts', []);
-        l.push({ id: uid(), uid: u.uid, author: u.name, text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
+        l.push({ id: uid(), uid: u.uid, author: u.name, authorNick: u.nick || null, text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
         save('posts', l); emit();
       },
       async update(id, { text, photo }) {
@@ -322,7 +324,7 @@ function demoBackend() {
           listeners.add(f); f(); return () => listeners.delete(f);
         },
         async add(u, pid, text) {
-          const l = load('comments_' + pid, []); l.push({ id: uid(), uid: u.uid, author: u.name, text, createdAt: Date.now() });
+          const l = load('comments_' + pid, []); l.push({ id: uid(), uid: u.uid, author: u.name, authorNick: u.nick || null, text, createdAt: Date.now() });
           save('comments_' + pid, l);
           save('posts', load('posts', []).map((p) => (p.id === pid ? { ...p, commentCount: l.length } : p))); emit();
         },
@@ -335,6 +337,7 @@ function demoBackend() {
         },
       },
     },
+    social: demoSocial({ load, save, listeners, emit, uid }),
     ai: {
       available: false,
       async chat(_turns, _ctx, onText) {
