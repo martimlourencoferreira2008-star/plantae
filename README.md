@@ -1,4 +1,4 @@
-# Plantae
+# PlantAi
 
 Aplicação web (PWA) para **guardar as tuas plantas, identificá-las por fotografia, tirar dúvidas com IA e partilhar com outros jardineiros**.
 
