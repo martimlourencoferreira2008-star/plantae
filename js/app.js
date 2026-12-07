@@ -549,14 +549,32 @@ function renderChatChips() {
 }
 function botBubble(text) { const b = h('div', { class: 'bub ai' }); richText(b, text); return b; }
 function richText(el, text) {
-  el.replaceChildren(); let ul = null;
-  const inline = (parent, s) => s.split(/(\*\*[^*]+\*\*)/g).forEach((part) => {
-    if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(h('strong', { text: part.slice(2, -2) })); else if (part) parent.append(part.replace(/\*/g, ''));
+  el.replaceChildren(); let list = null, kind = '';
+  const inline = (parent, s) => s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\x60[^\x60]+\x60)/g).forEach((part) => {
+    if (!part) return;
+    if (/^\*\*[^*]+\*\*$/.test(part)) parent.append(h('strong', { text: part.slice(2, -2) }));
+    else if (/^\x60[^\x60]+\x60$/.test(part)) parent.append(h('code', { text: part.slice(1, -1) }));
+    else if (/^\*[^*\s][^*]*\*$/.test(part)) parent.append(h('em', { text: part.slice(1, -1) }));
+    else parent.append(part.replace(/\*+/g, ''));
   });
+  const item = (k, content) => {
+    if (!list || kind !== k) { list = h(k); kind = k; el.append(list); }
+    const li = h('li'); inline(li, content); list.append(li);
+  };
   text.split('\n').forEach((line) => {
-    const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
-    if (m) { if (!ul) { ul = h('ul'); el.append(ul); } const li = h('li'); inline(li, m[1]); ul.append(li); }
-    else if (line.trim()) { ul = null; const p = h('p'); inline(p, line.trim()); el.append(p); }
+    if (!line.trim()) { list = null; return; }
+    let m;
+    if ((m = line.match(/^\s*#{1,6}\s+(.*)$/))) { list = null; const t = h('h4'); inline(t, m[1].replace(/\s*#+\s*$/, '')); el.append(t); return; }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { list = null; el.append(h('hr')); return; }
+    if (/^\s*\|/.test(line)) {
+      list = null;
+      if (/^[\s|:-]+$/.test(line)) return;
+      const cells = line.split('|').map((x) => x.trim()).filter(Boolean);
+      const p = h('p', { class: 'trow' }); inline(p, cells.join('  ·  ')); el.append(p); return;
+    }
+    if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) { item('ol', m[2]); return; }
+    if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { item('ul', m[1]); return; }
+    list = null; const p = h('p'); inline(p, line.trim()); el.append(p);
   });
 }
 let chatBusy = false;
