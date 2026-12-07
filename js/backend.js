@@ -183,6 +183,47 @@ async function firebaseBackend() {
       add: (uid, pid, entry) => fsM.addDoc(diaryCol(uid, pid), clean(entry)),
       remove: (uid, pid, eid) => fsM.deleteDoc(fsM.doc(db, 'users', uid, 'plants', pid, 'diary', eid)),
     },
+    posts: {
+      subscribe(cb) {
+        const q = fsM.query(fsM.collection(db, 'posts'), fsM.orderBy('createdAt', 'desc'), fsM.limit(50));
+        return fsM.onSnapshot(q, (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => cb(null, e));
+      },
+      async create(u, { text, photo }) {
+        const data = clean({ uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
+        return (await fsM.addDoc(fsM.collection(db, 'posts'), data)).id;
+      },
+      update: (id, { text, photo }) => fsM.updateDoc(fsM.doc(db, 'posts', id), clean({ text, photo: photo || null, editedAt: Date.now() })),
+      toggleLike: (u, p) => fsM.updateDoc(fsM.doc(db, 'posts', p.id), {
+        likes: (p.likes || []).includes(u.uid) ? fsM.arrayRemove(u.uid) : fsM.arrayUnion(u.uid),
+      }),
+      async remove(id) {
+        const cs = await fsM.getDocs(fsM.collection(db, 'posts', id, 'comments'));
+        const batch = fsM.writeBatch(db);
+        cs.forEach((d) => batch.delete(d.ref));
+        batch.delete(fsM.doc(db, 'posts', id));
+        await batch.commit();
+      },
+      comments: {
+        subscribe(pid, cb) {
+          const q = fsM.query(fsM.collection(db, 'posts', pid, 'comments'), fsM.orderBy('createdAt', 'asc'));
+          return fsM.onSnapshot(q, (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), (e) => cb([], e));
+        },
+        async add(u, pid, text) {
+          const batch = fsM.writeBatch(db);
+          const ref = fsM.doc(fsM.collection(db, 'posts', pid, 'comments'));
+          batch.set(ref, { uid: u.uid, author: String(u.name || 'Utilizador').slice(0, 60), text, createdAt: Date.now() });
+          batch.update(fsM.doc(db, 'posts', pid), { commentCount: fsM.increment(1) });
+          await batch.commit();
+        },
+        update: (pid, cid, text) => fsM.updateDoc(fsM.doc(db, 'posts', pid, 'comments', cid), { text, editedAt: Date.now() }),
+        async remove(pid, cid) {
+          const batch = fsM.writeBatch(db);
+          batch.delete(fsM.doc(db, 'posts', pid, 'comments', cid));
+          batch.update(fsM.doc(db, 'posts', pid), { commentCount: fsM.increment(-1) });
+          await batch.commit();
+        },
+      },
+    },
     ai: {
       available: true,
       async chat(turns, gardenContext, onText) {
@@ -253,6 +294,46 @@ function demoBackend() {
       },
       async add(_uid, pid, entry) { const l = load('diary_' + pid, []); l.push({ ...entry, id: uid() }); save('diary_' + pid, l); emit(); },
       async remove(_uid, pid, eid) { save('diary_' + pid, load('diary_' + pid, []).filter((e) => e.id !== eid)); emit(); },
+    },
+    posts: {
+      subscribe(cb) {
+        const f = () => cb(load('posts', []).sort((a, b) => b.createdAt - a.createdAt));
+        listeners.add(f); f(); return () => listeners.delete(f);
+      },
+      async create(u, { text, photo }) {
+        const l = load('posts', []);
+        l.push({ id: uid(), uid: u.uid, author: u.name, text, photo: photo || null, createdAt: Date.now(), likes: [], commentCount: 0 });
+        save('posts', l); emit();
+      },
+      async update(id, { text, photo }) {
+        save('posts', load('posts', []).map((p) => (p.id === id ? { ...p, text, photo: photo || null, editedAt: Date.now() } : p))); emit();
+      },
+      async toggleLike(u, p) {
+        save('posts', load('posts', []).map((x) => {
+          if (x.id !== p.id) return x;
+          const has = (x.likes || []).includes(u.uid);
+          return { ...x, likes: has ? x.likes.filter((i) => i !== u.uid) : [...(x.likes || []), u.uid] };
+        })); emit();
+      },
+      async remove(id) { save('posts', load('posts', []).filter((p) => p.id !== id)); localStorage.removeItem(K + 'comments_' + id); emit(); },
+      comments: {
+        subscribe(pid, cb) {
+          const f = () => cb(load('comments_' + pid, []).sort((a, b) => a.createdAt - b.createdAt));
+          listeners.add(f); f(); return () => listeners.delete(f);
+        },
+        async add(u, pid, text) {
+          const l = load('comments_' + pid, []); l.push({ id: uid(), uid: u.uid, author: u.name, text, createdAt: Date.now() });
+          save('comments_' + pid, l);
+          save('posts', load('posts', []).map((p) => (p.id === pid ? { ...p, commentCount: l.length } : p))); emit();
+        },
+        async update(pid, cid, text) {
+          save('comments_' + pid, load('comments_' + pid, []).map((c) => (c.id === cid ? { ...c, text, editedAt: Date.now() } : c))); emit();
+        },
+        async remove(pid, cid) {
+          const l = load('comments_' + pid, []).filter((c) => c.id !== cid); save('comments_' + pid, l);
+          save('posts', load('posts', []).map((p) => (p.id === pid ? { ...p, commentCount: l.length } : p))); emit();
+        },
+      },
     },
     ai: {
       available: false,
