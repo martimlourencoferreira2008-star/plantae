@@ -349,7 +349,7 @@ function maybeNotify() {
   const due = (state.plants || []).filter((p) => daysUntil(p) <= 0);
   if (!due.length) return;
   store.set('notified', today);
-  try { new Notification('Plantae', { body: `${due.map((p) => p.name).join(', ')} ${due.length > 1 ? 'precisam' : 'precisa'} de água hoje 💧`, icon: 'icon.svg' }); } catch { /* ignora */ }
+  try { new Notification('PlantAi', { body: `${due.map((p) => p.name).join(', ')} ${due.length > 1 ? 'precisam' : 'precisa'} de água hoje 💧`, icon: 'icon.svg' }); } catch { /* ignora */ }
 }
 
 /* -------------------------- Adicionar / editar planta -------------------- */
@@ -595,7 +595,7 @@ function showDiagnose(j) {
 const CHIPS = ['O que devo regar hoje?', 'Porque amarelam as folhas?', 'Que plantas são seguras para gatos?', 'Como multiplico uma jiboia?'];
 function renderChatChips() {
   $('#chatChips').replaceChildren(...CHIPS.map((c) => h('button', { class: 'chip', onclick: () => sendChat(c) }, c)));
-  if (!state.chat.length) $('#chatLog').replaceChildren(botBubble('Olá! Sou o Plantae 🌿 Pergunta-me sobre rega, luz, pragas ou escolha de plantas. Conheço o teu jardim, por isso posso ser específico.'));
+  if (!state.chat.length) $('#chatLog').replaceChildren(botBubble('Olá! Sou o PlantAi 🌿 Pergunta-me sobre rega, luz, pragas ou escolha de plantas. Conheço o teu jardim, por isso posso ser específico.'));
 }
 function botBubble(text) { const b = h('div', { class: 'bub ai' }); richText(b, text); return b; }
 function richText(el, text) {
@@ -680,7 +680,7 @@ $('#locToggle').onclick = async () => {
 };
 $('#btnExport').onclick = () => {
   const data = { exportadoEm: new Date().toISOString(), utilizador: { nome: state.user.name, email: state.user.email }, plantas: (state.plants || []).map(({ photo, ...r }) => r) };
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'plantae-dados.json' });
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'plantai-dados.json' });
   a.click(); URL.revokeObjectURL(a.href);
 };
 $('#btnLogout').onclick = () => state.be.auth.signOut();
