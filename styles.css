@@ -432,3 +432,38 @@ body:has(#auth:not([hidden])){max-width:none}
 .cform .send:disabled{opacity:.5}
 .cform .send svg{width:20px;height:20px}
 .pempty{padding:22px;text-align:center}
+
+/* ===== Botões melhorados (menu + gerais) ===== */
+.nav button{position:relative;-webkit-tap-highlight-color:transparent;transition:color .2s,transform .15s}
+.nav button:not(.center)::before{content:"";position:absolute;top:4px;left:50%;width:56px;height:30px;margin-left:-28px;border-radius:16px;background:var(--leaf-soft);opacity:0;transform:scale(.5,.7);transition:opacity .22s,transform .28s cubic-bezier(.3,1.5,.5,1);z-index:-1}
+.nav button.on:not(.center)::before{opacity:1;transform:scale(1)}
+.nav button:not(.center):active{transform:scale(.9)}
+.nav button svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.nav button.on:not(.center) svg{transform:translateY(-1px) scale(1.1);animation:navpop .38s cubic-bezier(.3,1.6,.5,1)}
+.nav button.on:not(.center){color:var(--green);font-weight:700}
+:root[data-theme="dark"] .nav button.on:not(.center){color:var(--leaf-soft)}
+@keyframes navpop{0%{transform:translateY(3px) scale(.8)}100%{transform:translateY(-1px) scale(1.1)}}
+.nav button:focus-visible{outline:2px solid var(--leaf);outline-offset:-3px;border-radius:14px}
+@media (min-width:900px){
+  .nav button:not(.center)::before{display:none}
+  .nav button:not(.center){border-radius:14px;transition:background .18s,color .18s,transform .15s}
+  .nav button:not(.center):hover{background:var(--leaf-soft);color:var(--green)}
+  .nav button.on:not(.center){background:var(--leaf-soft);box-shadow:inset 4px 0 0 var(--leaf)}
+  .nav button.on:not(.center) svg{animation:none;transform:none}
+}
+.btn{transition:transform .15s,box-shadow .2s,background .2s,filter .2s;-webkit-tap-highlight-color:transparent}
+.btn:not(:disabled):hover{filter:brightness(1.05)}
+.btn:not(:disabled):active{transform:scale(.97)}
+.btn.primary{box-shadow:0 6px 16px rgba(31,61,43,.28),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn.primary:not(:disabled):hover{box-shadow:0 8px 20px rgba(31,61,43,.34),inset 0 1px 0 rgba(255,255,255,.2);transform:translateY(-1px)}
+.btn.secondary:not(:disabled):hover{background:var(--leaf-soft);filter:brightness(.97)}
+.btn.ghost:not(:disabled):hover{border-color:var(--leaf);color:var(--leaf)}
+.btn:focus-visible,.chip:focus-visible,.pbtn:focus-visible,.top-avatar:focus-visible{outline:3px solid rgba(63,125,78,.45);outline-offset:2px}
+.chip{transition:background .18s,color .18s,border-color .18s,transform .15s}
+.chip:not(.on):hover{border-color:var(--leaf);color:var(--leaf)}
+.chip:active{transform:scale(.94)}
+.top-avatar{transition:transform .15s,box-shadow .2s}
+.top-avatar:active{transform:scale(.92)}
+.pbtn{transition:background .18s,color .18s,transform .15s}
+.pbtn:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.nav button,.nav button svg,.btn,.chip{transition:none!important;animation:none!important}.nav button.on:not(.center) svg{animation:none!important}}
