@@ -1,6 +1,6 @@
 {
-  "name": "Plantae",
-  "short_name": "Plantae",
+  "name": "PlantAi",
+  "short_name": "PlantAi",
   "description": "Guarda as tuas plantas, identifica-as com IA e tira dúvidas com o Gemini.",
   "lang": "pt-PT",
   "start_url": "./",
