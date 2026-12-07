@@ -19,7 +19,7 @@ export async function createBackend() {
 }
 
 /* ---------------------------- Prompts do Gemini ---------------------------- */
-const CHAT_SYSTEM = `És o Plantae, um assistente de jardinagem simpático e rigoroso.
+const CHAT_SYSTEM = `És o PlantAi, um assistente de jardinagem simpático e rigoroso.
 Responde sempre em português europeu, de forma prática e curta (máx. ~6 frases ou uma lista curta).
 Quando souberes o jardim do utilizador, usa-o para personalizar a resposta.
 Se não tiveres certeza, diz que não tens certeza em vez de inventar. Para suspeitas de intoxicação de animais
