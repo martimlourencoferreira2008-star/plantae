@@ -135,10 +135,15 @@
       <div class="stat"><b id="statTotal">0</b><span>plantas</span></div>
       <div class="stat warn"><b id="statDue">0</b><span>para regar hoje</span></div>
     </div>
+    <div class="seg gseg" id="gardenSeg" role="tablist" aria-label="Vista do jardim">
+      <button type="button" role="tab" data-g="plants" class="on" aria-selected="true">Plantas</button>
+      <button type="button" role="tab" data-g="cal" aria-selected="false">Calendário</button>
+    </div>
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
       <input id="plantSearch" type="search" placeholder="Procurar no meu jardim" autocomplete="off">
     </label>
     <div id="plantList" class="plant-list"></div>
+    <div id="calPanel" class="cal-panel" hidden></div>
     <button id="fabAdd" class="fab" aria-label="Adicionar planta"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg></button>
   </section>
 
@@ -191,9 +196,21 @@
   <!-- Comunidade -->
   <section id="tab-community" class="tab" hidden>
     <h2 class="h">Comunidade</h2>
-    <p class="muted">Partilha as tuas plantas, tira dúvidas e responde a outros jardineiros.</p>
-    <div id="postComposer" class="card composer"></div>
-    <div id="postFeed" class="feed"></div>
+    <div id="nickGate" class="card nickgate" hidden></div>
+    <div id="comWrap">
+      <div class="seg comseg" id="comSeg" role="tablist" aria-label="Comunidade">
+        <button type="button" role="tab" data-v="feed" class="on" aria-selected="true">Feed</button>
+        <button type="button" role="tab" data-v="friends" aria-selected="false">Amigos<i id="reqDot" class="cdot" hidden></i></button>
+        <button type="button" role="tab" data-v="chats" aria-selected="false">Mensagens<i id="msgDot" class="cdot" hidden></i></button>
+      </div>
+      <div id="comFeed" class="cview">
+        <div id="feedFilter" class="chips"><button type="button" class="chip on" data-f="all">Todos</button><button type="button" class="chip" data-f="friends">Amigos</button></div>
+        <div id="postComposer" class="card composer"></div>
+        <div id="postFeed" class="feed"></div>
+      </div>
+      <div id="comFriends" class="cview" hidden></div>
+      <div id="comChats" class="cview" hidden></div>
+    </div>
   </section>
 
   <!-- Perfil -->
@@ -224,7 +241,7 @@
     <button data-tab="garden" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-leaf"/></svg><span>Jardim</span></button>
     <button data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-compass"/></svg><span>Explorar</span></button>
     <button data-tab="identify" class="center" aria-label="Identificar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-scan"/></svg></button>
-    <button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg><span>Comunidade</span></button>
+    <button data-tab="community"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-people"/></svg><span>Comunidade</span><i id="navDot" class="navdot" hidden></i></button>
     <button data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span>Assistente</span></button>
     <button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-user"/></svg><span>Perfil</span></button>
   </nav>
@@ -260,7 +277,7 @@
   </defs>
 </svg>
 
-<script src="config.js?v=15"></script>
-<script type="module" src="js/app.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>
