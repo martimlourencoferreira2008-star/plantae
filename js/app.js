@@ -5,6 +5,7 @@ import {
 import { CATALOG, CATEGORIES } from './catalog.js';
 import { createBackend } from './backend.js';
 import { wikiInfo, imgUrl } from './wiki.js';
+import { initCommunity } from './community.js';
 
 /* ------------------------------ utilitários ------------------------------ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -165,13 +166,15 @@ function onUser(user) {
   state.user = user;
   $('#boot').hidden = true;
   if (!user) {
-    state.unsub && state.unsub(); state.unsub = null; state.plants = null; state.chat = [];
+    state.unsub && state.unsub(); state.unsub = null; state.plants = null; state.chat = []; state.community && state.community.reset();
     $('#app').hidden = true; $('#auth').hidden = false; $('#sheet').open && $('#sheet').close();
     return;
   }
   $('#auth').hidden = true; $('#app').hidden = false;
   $('#modeBadge').hidden = state.be.mode !== 'demo';
   state.be.users.touch(user);
+  const topAv = $('#topAvatar'); topAv.onclick = () => switchTab('me');
+  topAv.replaceChildren(user.photo ? h('img', { src: user.photo, alt: '', referrerpolicy: 'no-referrer' }) : (user.name[0] || '?').toUpperCase());
   renderMe(); renderChatChips(); switchTab('garden');
   state.unsub && state.unsub();
   state.unsub = state.be.plants.subscribe(user.uid, (list, err) => {
@@ -188,6 +191,8 @@ function switchTab(name) {
   window.scrollTo({ top: 0 });
   if (name === 'explore' && !$('#exploreGrid').children.length) renderExplore();
   if (name === 'identify') setMode(state.mode);
+  if (name === 'community' && state.community) state.community.open();
+  const ta = $('#topAvatar'); if (ta) ta.classList.toggle('on', name === 'me');
 }
 $$('.nav button').forEach((b) => (b.onclick = () => switchTab(b.dataset.tab)));
 
@@ -621,6 +626,7 @@ $('#btnLogout').onclick = () => state.be.auth.signOut();
     return;
   }
   bootAuthUI();
+  state.community = initCommunity({ be: state.be, h, icon, toast, shrink, getUser: () => state.user });
   state.be.auth.onChange(onUser);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   void DAY;
