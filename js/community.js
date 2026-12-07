@@ -70,7 +70,7 @@ export function initCommunity({ be, h, icon, toast, shrink, getUser }) {
       h('div', { class: 'compose-bar' },
         h('button', { class: 'pbtn', type: 'button', onclick: () => file.click() }, icon('image'), h('span', { text: 'Foto' })),
         file, count, pub),
-      h('p', { class: 'small muted pnote', text: 'As publicações são visíveis para todos os utilizadores do Plantae.' }));
+      h('p', { class: 'small muted pnote', text: 'As publicações são visíveis para todos os utilizadores do PlantAi.' }));
     refresh();
   }
 
