@@ -1,7 +1,7 @@
 // Service worker mínimo: guarda o "casco" da app para abrir offline. Não intercepta Firebase nem APIs externas.
-const CACHE = 'plantae-v14';
+const CACHE = 'plantae-v15';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'icon.svg', 'manifest.webmanifest',
-  'js/app.js', 'js/backend.js', 'js/lib.js', 'js/catalog.js', 'js/wiki.js', 'js/community.js'];
+  'js/app.js', 'js/backend.js', 'js/lib.js', 'js/catalog.js', 'js/wiki.js', 'js/community.js', 'js/social.js', 'js/social-data.js', 'js/calendar.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
